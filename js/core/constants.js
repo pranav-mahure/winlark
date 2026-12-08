@@ -10,7 +10,7 @@ export const DATA_SCHEMA_VERSION = 2;
 
 /** IndexedDB database version. Bump and add a step in db.js UPGRADES to evolve. */
 export const DB_NAME = 'pomofocus';
-export const DB_VERSION = 1;
+export const DB_VERSION = 2;
 
 export const LEGACY_STORAGE_KEY = 'pomofocus_data';
 
@@ -20,6 +20,7 @@ export const LEGACY_STORAGE_KEY = 'pomofocus_data';
  * can query by these fields without a full scan.
  */
 export const STORES = {
+  driveSync: { indexes: [] },
   settings: { indexes: [] },
   meta: { indexes: [] },
   projects: { indexes: ['archived'] },

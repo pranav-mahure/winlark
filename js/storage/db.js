@@ -21,8 +21,9 @@ const UPGRADES = {
       for (const idx of spec.indexes) store.createIndex(idx, idx, { unique: false });
     }
   },
-  // Example for the future:
-  // 2(db, tx) { tx.objectStore('tasks').createIndex('dueDate', 'dueDate'); },
+  2(db) {
+    if (!db.objectStoreNames.contains('driveSync')) db.createObjectStore('driveSync', { keyPath: 'id' });
+  },
 };
 
 export function idbAvailable() {

@@ -18,7 +18,7 @@
  * flag), and cached responses are checked again before answering a navigation.
  */
 // The cache name keeps the original 'pomofocus-' prefix on purpose: older installs' caches are cleaned up by that prefix.
-const CACHE_VERSION = 'pomofocus-v2.0.0-4';
+const CACHE_VERSION = 'pomofocus-v2.0.0-6';
 // Diagnostics: on for localhost/127.0.0.1 only (development), silent in production.
 const DEBUG = ['localhost', '127.0.0.1'].includes(self.location.hostname);
 const log = (...a) => { if (DEBUG) console.info('[Winlark SW]', ...a); };
@@ -60,7 +60,10 @@ const SHELL = [
     './js/features/streaks.js',
     './js/features/tasks.js',
     './js/features/timer.js',
+    './js/features/drive-sync.js',
     './js/storage/backup.js',
+    './js/storage/google-drive.js',
+    './js/storage/sync-merge.js',
     './js/storage/db.js',
     './js/storage/migration.js',
     './js/storage/repository.js',

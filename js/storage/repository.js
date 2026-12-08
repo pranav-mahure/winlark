@@ -42,14 +42,15 @@ export class IndexedDBRepository {
   }
 
   /** Writes all puts/deletes across stores in ONE transaction (all or nothing). */
-  async bulkWrite({ put = {}, del = {} }) {
-    const names = [...new Set([...Object.keys(put), ...Object.keys(del)])]
-      .filter((n) => (put[n]?.length || del[n]?.length));
+  async bulkWrite({ put = {}, del = {}, clear = [] }) {
+    const names = [...new Set([...clear, ...Object.keys(put), ...Object.keys(del)])]
+      .filter((n) => clear.includes(n) || put[n]?.length || del[n]?.length);
     if (!names.length) return;
     const tx = this.db.transaction(names, 'readwrite');
     const done = txDone(tx);
     for (const n of names) {
       const os = tx.objectStore(n);
+      if (clear.includes(n)) os.clear();
       for (const rec of put[n] || []) os.put(rec);
       for (const id of del[n] || []) os.delete(id);
     }
@@ -75,7 +76,8 @@ export class MemoryRepository {
   async getAll(store) { return [...this.stores[store].values()].map((r) => structuredClone(r)); }
   async get(store, id) { const r = this.stores[store].get(id); return r ? structuredClone(r) : undefined; }
   async count(store) { return this.stores[store].size; }
-  async bulkWrite({ put = {}, del = {} }) {
+  async bulkWrite({ put = {}, del = {}, clear = [] }) {
+    for (const n of clear) this.stores[n].clear();
     for (const [n, recs] of Object.entries(put)) for (const r of recs || []) this.stores[n].set(r.id, structuredClone(r));
     for (const [n, ids] of Object.entries(del)) for (const id of ids || []) this.stores[n].delete(id);
   }

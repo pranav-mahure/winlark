@@ -18,7 +18,8 @@ import {
 } from '../storage/backup.js';
 import { readLegacyLocalStorage, removeLegacyLocalStorage } from '../storage/migration.js';
 import { SHORTCUTS } from '../ui/command.js';
-import { emit } from '../core/events.js';
+import { emit, on } from '../core/events.js';
+import { driveStatus, syncNow, disconnectDrive } from '../features/drive-sync.js';
 
 export const title = 'Settings';
 const SECTIONS = [['timer', 'Timer'], ['goals', 'Daily goals'], ['notifications', 'Notifications'], ['sound', 'Sound'], ['ambient', 'Ambient'], ['appearance', 'Appearance'], ['streaks', 'Streaks'], ['data', 'Data & backup'], ['application', 'Application'], ['shortcuts', 'Shortcuts']];
@@ -34,10 +35,27 @@ const range = (group, key, label, value) => `<div class="setting-row"><label for
 
 const sw = (group, key, label, checked, hint = '') => toggle({ name: `${group}.${key}`, checked, label, hint, action: 'setting', data: { 'data-group': group, 'data-key': key, 'data-type': 'bool', id: `set-${group}-${key}` } });
 
+function syncControls() {
+  const s = driveStatus();
+  return `<p class="muted small" role="status">${esc(s.status)}${s.linked && s.email ? ' · ' + esc(s.email) : ''}
+    ${s.linked && s.last ? ' · Last synced ' + esc(fmtDateTime(s.last)) : ''}</p>
+    <div class="setting-actions"><button type="button" class="btn btn--primary" data-action="drive-sync" ${s.busy || s.unavailable ? 'disabled' : ''}>${esc(s.label)}</button>
+    ${s.linked ? `<button type="button" class="btn btn--secondary" data-action="drive-disconnect" ${s.busy ? 'disabled' : ''}>Disconnect this device</button>` : ''}</div>`;
+}
+
+on('drive:status', () => {
+  const controls = qs('[data-drive-controls]');
+  if (controls) controls.innerHTML = syncControls();
+});
+
 function dataSection() {
   const legacy = readLegacyLocalStorage();
   return `<section class="card settings-section" id="sec-data" aria-labelledby="h-data"><h2 id="h-data" class="section-title">${icon('database', { size: 18 })}Data &amp; backup</h2>
-    <p class="muted">Everything is stored on this device in your browser (IndexedDB). Nothing is uploaded. Export a backup regularly, especially before clearing browser data.</p>
+    <h3>Google Drive sync</h3>
+    <p class="muted">Connect the same Google account on each device to sync your planner and settings. Winlark saves edits to Drive after a short delay and when a Pomodoro finishes. The running timer stays on this device.</p>
+    <div data-drive-controls>${syncControls()}</div>
+    <h3>Local backups</h3>
+    <p class="muted">Export a copy of your planner before clearing browser data.</p>
     <div class="setting-actions">
       <button type="button" class="btn btn--primary" data-action="backup-export">${icon('download', { size: 15 })}Export backup (JSON)</button>
       <label class="btn btn--secondary file-btn">${icon('upload', { size: 15 })}Import a backup…<input type="file" accept="application/json,.json" data-change="backup-import" class="sr-only"></label>
@@ -181,7 +199,7 @@ export function showImportPreview(parsed, { source = 'file', onDone } = {}) {
         e.preventDefault();
         const mode = e.target.mode.value;
         const includeSettings = e.target.settings.checked;
-        if (mode === 'replace' && userRecords > 0 && !await confirmDialog({ title: 'Replace all data?', danger: true, confirmLabel: 'Replace', message: `${userRecords.toLocaleString()} records on this device will be replaced. A safety copy is saved first.` })) return;
+        if (mode === 'replace' && userRecords > 0 && !await confirmDialog({ title: 'Replace all data?', danger: true, confirmLabel: 'Replace', message: `${userRecords.toLocaleString()} records on this device will be replaced. These changes reach your other devices the next time you sync. A safety copy is saved first.` })) return;
         try {
           const btn = el.querySelector('[type="submit"]'); if (btn) { btn.disabled = true; btn.textContent = 'Importing…'; }
           const res = await applyImport(parsed.dataset, mode, { includeSettings, reason: source === 'legacy' ? 'Before importing 1.x data' : 'Before import' });
@@ -208,6 +226,8 @@ async function legacyImportFlow() {
 }
 
 registerActions({
+  'drive-sync': syncNow,
+  'drive-disconnect': disconnectDrive,
   setting: async (el) => {
     const { group, key, type } = el.dataset;
     let value = el.type === 'checkbox' ? el.checked : el.value;
@@ -270,7 +290,7 @@ registerActions({
     emit('import:done', {});
   },
   'data-reset': async () => {
-    if (!await confirmDialog({ title: 'Delete all data?', danger: true, confirmLabel: 'Delete everything', message: 'All tasks, sessions, objectives, habits, plans and reviews on this device will be deleted. Settings are kept. A safety copy is saved first so you can restore it from this page.' })) return;
+    if (!await confirmDialog({ title: 'Delete all data?', danger: true, confirmLabel: 'Delete everything', message: 'All planner records on this device will be deleted. These deletions reach your other devices the next time you sync. Settings are kept. A safety copy is saved first so you can restore it from this page.' })) return;
     await resetAllData();
     emit('import:done', {});
     toast('All data deleted. A safety copy was kept.', { tone: 'success' });

@@ -1,7 +1,7 @@
 # Winlark
 
 **Plan your day, protect your focus, review what happened.**
-An offline-first Pomodoro planner that runs entirely in your browser: no account, no server, no tracking.
+An offline-first Pomodoro planner that runs in your browser, with optional Google Drive sync.
 
 **Live app:** [winlark](https://winlark.pranavlabs.workers.dev/) 
 
@@ -36,7 +36,7 @@ step and no external requests.
 - **Focus mode**, a **command palette** (Ctrl/⌘+K), keyboard shortcuts, ten themes, alarm sounds and
   synthesized ambient sounds (rain, café, fire, waves and more).
 - **Offline and installable** as an app on desktop and mobile.
-- **Your data stays on your device**, with versioned JSON export and import (merge or replace), and
+- **Optional Google Drive sync**, versioned JSON export and import (merge or replace), and
   automatic safety copies before every import.
 
 ## Quick start
@@ -61,14 +61,38 @@ Use the hosted HTTPS version. **Android (Chrome):** menu → *Install app*. **iP
 
 ## Your data
 
-- Everything is stored in your browser's **IndexedDB** (database `pomofocus`). Nothing is sent
-  anywhere.
-- Data lives **per browser and per device**. There is no sync. Clearing site data, switching browsers
-  or opening a different address starts you with an empty app unless you import a backup.
+- Winlark saves to **IndexedDB** (database `pomofocus`) and works offline. To sync, open
+  **Settings → Data & backup → Connect Google Drive** on each device and choose the same account.
+- Edits sync after three seconds of inactivity, immediately after a completed focus session, and
+  when returning online. An open, visible planner checks for remote changes every minute.
+  **Sync now** runs both directions immediately. After reopening the app or when Google access
+  expires, choose **Reconnect Google Drive**. Pending edits survive closing the browser.
+- Planner records and settings sync. Running timers, safety copies and browser permissions stay
+  local. Deletes, including a planner reset, propagate. Concurrent changes to different records
+  merge. For competing edits to one record, the newer revision wins, with a stable device
+  tie-breaker. **Disconnect this device** stops transfers and keeps both copies. Reconnecting this
+  browser requires the original account.
 - **Export regularly** from *Settings → Data → Export* and keep the file somewhere outside the browser.
   The same file moves your data to another device (*Import a backup… → Merge*).
 - Safety copies made before imports are stored in the same browser, so they are not a replacement for
   an exported backup.
+
+### Configure Google Drive for a deployment
+
+1. Create a Winlark Google Cloud project on the Standard Tier and enable the Google Drive API.
+2. In Google Auth Platform, configure Branding, choose the External audience, and add your
+   Google email under Test users while testing. Under Data Access add only
+   `https://www.googleapis.com/auth/drive.appdata`.
+3. Under Clients create a **Web application**. Add the exact production origin
+   (`https://winlark.pranavlabs.workers.dev` for the official deployment) and any development
+   origins, such as `http://localhost` and `http://localhost:8765`, under Authorized JavaScript
+   origins. Leave redirect URIs empty for the popup flow.
+4. Set the public OAuth client ID in the `google-drive-client-id` meta tag in `index.html`.
+   Bump `CACHE_VERSION` in `service-worker.js` when changing a deployed client ID, then deploy the
+   static files. Use the same Cloud project on every device. The app uses an in-memory access
+   token and stores its sync files inside the user's hidden Drive app-data folder.
+5. To verify, connect two browser profiles, create a task in one and select **Sync now** in the
+   other. Complete a focus session and check History on the second device.
 
 ## Coming from PomoFocus 1.x
 

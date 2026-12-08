@@ -121,11 +121,11 @@ export async function setMeta(id, value, opts) {
 
 /** Replace every data collection (used by Replace import and Reset). */
 export async function replaceAll(dataset, { keepSettings = false } = {}) {
-  await state.repo.clear([...DATA_COLLECTIONS, ...(keepSettings ? [] : ['settings'])]);
+  const clear = [...DATA_COLLECTIONS, ...(keepSettings ? [] : ['settings'])];
   const put = {};
   for (const name of DATA_COLLECTIONS) put[name] = dataset[name] || [];
   if (!keepSettings && dataset.settings) put.settings = [{ ...mergeSettings(dataset.settings), id: 'app' }];
-  await state.repo.bulkWrite({ put, del: {} });
+  await state.repo.bulkWrite({ clear, put });
   for (const name of DATA_COLLECTIONS) state[name] = new Map((dataset[name] || []).map((r) => [r.id, r]));
   if (!keepSettings && dataset.settings) state.settings = mergeSettings(dataset.settings);
   state.version++;

@@ -13,6 +13,7 @@ import { state, loadAll, getMeta, setMeta, all } from './core/state.js';
 import { on, emit } from './core/events.js';
 import { ROUTES, APP_NAME, DATA_COLLECTIONS } from './core/constants.js';
 import { createRepository } from './storage/repository.js';
+import { initDriveSync } from './features/drive-sync.js';
 import { readLegacyLocalStorage } from './storage/migration.js';
 import { todayKey } from './utils/dates.js';
 import { esc, qs, debounce, prefersReducedMotion } from './utils/dom.js';
@@ -218,6 +219,7 @@ async function boot() {
   const { repo, persistent, error } = await createRepository();
   state.persistent = persistent;
   await loadAll(repo);
+  await initDriveSync();
   applyAppearance();
   for (const [id, mod] of Object.entries(VIEWS)) registerView(id, mod);
   renderShell();
