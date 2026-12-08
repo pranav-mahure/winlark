@@ -108,7 +108,14 @@ try {
   assert.equal(files.size, 0);
   configured = true;
   await a.reload();
-  await manual(a);
+  await a.goto(url.replace('#/settings', '#/today'));
+  const todaySync = a.locator('[data-today-sync]');
+  await todaySync.click();
+  await until(async () => (await todaySync.textContent()).includes('Synced'));
+  await todaySync.click();
+  await until(async () => (await todaySync.textContent()).includes('Synced'));
+  console.log('PASS connect and manual sync directly from Today');
+  await a.goto(url);
   assert.ok(uploaded('tasks', first));
   const b = await device({ clock: true });
   const second = await add(b, 'Existing phone task');

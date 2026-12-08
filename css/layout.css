@@ -29,6 +29,7 @@
 .page-head__meta { display: flex; gap: var(--sp-2); align-items: center; flex-wrap: wrap; margin-top: 8px; }
 .page-head__actions { display: flex; gap: var(--sp-2); align-items: center; flex-wrap: wrap; }
 .page-head h1:focus { outline: none; }
+[data-today-sync][aria-busy="true"] svg { animation: spin 1.4s linear infinite; }
 .breadcrumb a { display: inline-flex; align-items: center; gap: 4px; color: var(--text-3); font-size: var(--fs-sm); text-decoration: none; }
 .breadcrumb a:hover { color: var(--text); }
 .title-dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: var(--chip); margin-right: 10px; vertical-align: middle; }

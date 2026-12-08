@@ -10,6 +10,7 @@ let expires = 0;
 let busy = false;
 let message = '';
 let pending = false;
+let dirty = false;
 let timeout;
 let retryDelay = 3000;
 let channel;
@@ -24,7 +25,8 @@ export function driveStatus() {
   const label = linked && active() ? 'Sync now' : linked ? 'Reconnect Google Drive' : 'Connect Google Drive';
   const status = unavailable || message || (linked && !active() ? 'Reconnect to resume automatic sync.' :
     linked ? 'Automatic sync is on.' : 'Sync is off on this device.');
-  return { status, label, linked, busy, unavailable, email: connection?.email, last: connection?.last };
+  return { status, label, linked, busy, unavailable, dirty, authorized: !!active(),
+    needsAttention: !!message && !busy, email: connection?.email, last: connection?.last };
 }
 
 async function saveConnection(next) {
@@ -46,6 +48,7 @@ async function run(interactive) {
   if (!active() && !interactive) { message = ''; refresh(); return; }
   busy = true;
   pending = false;
+  dirty = false;
   message = 'Syncing…';
   refresh();
   let retry = false;
@@ -131,10 +134,15 @@ export async function initDriveSync() {
     };
   }
   on('data:changed', ({ stores, fromDrive }) => {
-    if (!fromDrive && stores.some(s => s !== 'meta') && active()) schedule(3000);
+    if (!fromDrive && stores.some(s => s !== 'meta') && active()) {
+      dirty = true;
+      refresh();
+      schedule(3000);
+    }
   });
   on('session:completed', ({ mode, session }) => { if (mode === 'focus' && session && active()) schedule(0); });
   window.addEventListener('online', () => schedule(0));
+  window.addEventListener('offline', refresh);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) schedule(0); });
   setInterval(() => {
     if (!document.hidden && connection?.enabled && !busy) schedule(0);

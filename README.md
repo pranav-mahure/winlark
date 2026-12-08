@@ -61,12 +61,28 @@ Use the hosted HTTPS version. **Android (Chrome):** menu → *Install app*. **iP
 
 ## Your data
 
-- Winlark saves to **IndexedDB** (database `pomofocus`) and works offline. To sync, open
-  **Settings → Data & backup → Connect Google Drive** on each device and choose the same account.
-- Edits sync after three seconds of inactivity, immediately after a completed focus session, and
-  when returning online. An open, visible planner checks for remote changes every minute.
-  **Sync now** runs both directions immediately. After reopening the app or when Google access
-  expires, choose **Reconnect Google Drive**. Pending edits survive closing the browser.
+Winlark saves to **IndexedDB** (database `pomofocus`) and works offline.
+
+### Sync from Today
+
+On each device, open **Today**, select **Connect Google Drive** beside the date, and choose
+the same Google account. Once connected, tap that button any time to send local edits and
+check for changes from your other devices.
+
+| Today button | What it means |
+| --- | --- |
+| **Sync pending** | Your edit is saved locally. Automatic sync starts about three seconds after your last edit. |
+| **Syncing…** (rotating arrows) | A sync is in progress. |
+| **Synced** (cloud with a checkmark) | The last sync finished successfully. Tap to check again now. |
+| **Offline** | Keep working locally. Sync resumes when the connection returns and Google access is active. |
+| **Reconnect Google Drive** | Select the original account to resume after reopening the app or when access expires. |
+| **Retry sync** | The last attempt encountered a problem. Tap to retry, or open **Settings → Data & backup** for the error message. |
+
+A completed Pomodoro triggers an immediate sync. While connected, a visible Today screen
+or other open planner view checks Drive every minute. Pending edits survive closing the browser.
+
+### Storage and backups
+
 - Planner records and settings sync. Running timers, safety copies and browser permissions stay
   local. Deletes, including a planner reset, propagate. Concurrent changes to different records
   merge. For competing edits to one record, the newer revision wins, with a stable device
@@ -91,8 +107,9 @@ Use the hosted HTTPS version. **Android (Chrome):** menu → *Install app*. **iP
    Bump `CACHE_VERSION` in `service-worker.js` when changing a deployed client ID, then deploy the
    static files. Use the same Cloud project on every device. The app uses an in-memory access
    token and stores its sync files inside the user's hidden Drive app-data folder.
-5. To verify, connect two browser profiles, create a task in one and select **Sync now** in the
-   other. Complete a focus session and check History on the second device.
+5. To verify, create a task on desktop and wait for **Synced** on Today. On your phone, tap
+   the Today sync button and check **Tasks** for the same task. Complete a focus session on
+   either device and check **History** on the other after its next sync.
 
 ## Coming from PomoFocus 1.x
 

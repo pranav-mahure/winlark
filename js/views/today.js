@@ -12,6 +12,8 @@ import { getPlan, dayWinStatus, workload, planObjectiveIds } from '../features/d
 import { focusOn, habitsOn, dayTasks } from '../features/analytics.js';
 import { focusTargetMinutes } from '../features/settings.js';
 import { timerView } from '../features/timer.js';
+import { driveStatus } from '../features/drive-sync.js';
+import { on } from '../core/events.js';
 import { activeObjectives, objectiveProgress, objectiveDayResult } from '../features/objectives.js';
 import { habitStreak, isDone } from '../features/habits.js';
 import { habitIdsFor } from '../features/daily-plan.js';
@@ -128,7 +130,33 @@ function streakBadges() {
   return `<div class="streak-badges">${items.map(({ s, r }) => `<a class="streak-badge${r.current ? ' is-on' : ''}" href="#/analytics/streaks" title="${esc(s.name)}: current ${r.current}, best ${r.longest}">${icon('flame', { size: 14 })}<strong>${r.current}</strong><span>${esc(s.name)}</span></a>`).join('')}</div>`;
 }
 
+function syncPresentation() {
+  const s = driveStatus();
+  let label = s.label;
+  let glyph = 'sync';
+  if (s.unavailable) label = 'Sync unavailable';
+  else if (s.busy) label = 'Syncing…';
+  else if (navigator.onLine === false) label = 'Offline';
+  else if (s.authorized && s.needsAttention) label = 'Retry sync';
+  else if (s.authorized && s.dirty) label = 'Sync pending';
+  else if (s.authorized && s.last) { label = 'Synced'; glyph = 'cloudCheck'; }
+  const hint = [s.label, s.status, s.last && 'Last synced ' + new Date(s.last).toLocaleTimeString()].filter(Boolean).join(' · ');
+  return { content: icon(glyph, { size: 18 }) + esc(label), hint, disabled: !!s.unavailable || s.busy, busy: s.busy };
+}
+
+on('drive:status', () => {
+  const button = document.querySelector('[data-today-sync]');
+  if (!button) return;
+  const s = syncPresentation();
+  button.innerHTML = s.content;
+  button.title = s.hint;
+  button.setAttribute('aria-label', s.hint);
+  button.setAttribute('aria-busy', String(s.busy));
+  button.disabled = s.disabled;
+});
+
 export function render() {
+  const sync = syncPresentation();
   const today = todayKey();
   const tasks = tasksOn(today);
   const open = tasks.filter((t) => t.status !== 'completed');
@@ -143,7 +171,7 @@ export function render() {
   return `<div class="page page--today">
     <header class="page-head">
       <div><p class="page-head__kicker">${esc(greeting())}</p><h1 class="page-title">${esc(formatLong(today))}</h1></div>
-      <div class="page-head__actions">${streakBadges()}${reviewNudge}<a class="btn btn--secondary" href="#/plan/${addDays(today, 1)}">${icon('plan', { size: 15 })}Plan tomorrow</a></div>
+      <div class="page-head__actions"><button type="button" class="btn btn--secondary" data-today-sync data-action="drive-sync" title="${esc(sync.hint)}" aria-label="${esc(sync.hint)}" aria-busy="${sync.busy}" ${sync.disabled ? 'disabled' : ''}>${sync.content}</button>${streakBadges()}${reviewNudge}<a class="btn btn--secondary" href="#/plan/${addDays(today, 1)}">${icon('plan', { size: 15 })}Plan tomorrow</a></div>
     </header>
     <div class="today-grid">
       <div class="today-win">${dayWinCard(today, tasks)}</div>
