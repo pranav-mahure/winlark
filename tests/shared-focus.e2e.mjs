@@ -247,9 +247,12 @@ try {
   await phone(`testNow = ${switchTime}; timer.setMode('focus'); timer.setTask('${taskId}'); timer.start()`);
   const original = await phone('timer.timerView().runId');
   await phone('drive.refreshSharedFocus()');
-  await desktop(`testNow = ${switchTime + 65000}; drive.refreshSharedFocus()`);
-  await until(() => desktop('!!document.querySelector("[data-action=timer-shared-switch]")'), 'desktop followed the new run');
-  await desktop('document.querySelector("[data-action=timer-shared-switch]").click()');
+  await phone('location.hash = "#/today"');
+  await until(() => phone('document.body.textContent.includes("Ends at")'), 'running timer shows its end time');
+  assert.equal(await phone('document.body.textContent.includes("Start a different Pomodoro")'), false);
+  await desktop(`testNow = ${switchTime + 65000}; location.hash = "#/today"; timer.setMode('focus')`);
+  await until(() => desktop('!!document.querySelector("[data-timer-toggle][data-timer-intent=start]")'), 'desktop can start a Pomodoro');
+  await desktop('document.querySelector("[data-timer-toggle]").click()');
   await until(() => desktop('!!document.querySelector("[data-modal-value=replace]")'), 'switch prompt appeared');
   await desktop('document.querySelector("[data-modal-value=replace]").click()');
   await desktop('document.querySelector("[data-modal-value=ok]").click()');

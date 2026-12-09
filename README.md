@@ -75,7 +75,7 @@ check for changes from your other devices.
 | **Syncing…** (rotating arrows) | A sync is in progress. |
 | **Synced** (cloud with a checkmark) | The last sync finished successfully. Tap to check again now. |
 | **Offline** | Keep working locally. Sync resumes when the connection returns and Google access is active. |
-| **Reconnect Google Drive** | Select the original account to resume after reopening the app or when access expires. |
+| **Reconnect Google Drive** | After reopening Winlark or when access expires, click or tap anywhere in the app to reconnect to the linked account and sync. If you dismiss the Google popup, use this button to try again. |
 | **Retry sync** | The last attempt encountered a problem. Tap to retry, or open **Settings → Data & backup** for the error message. |
 
 A completed Pomodoro triggers an immediate sync. While connected, a visible Today screen

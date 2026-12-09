@@ -77,8 +77,7 @@ export function controls(v = timerView(), { big = false } = {}) {
     <button type="button" class="icon-btn icon-btn--ring" data-action="timer-reset" aria-label="Reset timer" title="Reset (Shift+R)" ${v.status === 'idle' ? 'disabled' : ''}>${icon('reset', { size: 18 })}</button>
     <button type="button" class="btn btn--primary btn--start" data-action="timer-toggle" data-timer-toggle data-timer-intent="${running ? 'pause' : 'start'}" aria-label="${label} timer (Space)">${icon(running ? 'pause' : 'play', { size: 18 })}<span>${label}</span></button>
     <button type="button" class="icon-btn icon-btn--ring" data-action="timer-skip" aria-label="Skip to next phase" title="Skip (S)">${icon('skip', { size: 18 })}</button>
-  </div>${v.runId ? `<p class="shared-timer-note muted small">${running ? `Shared Pomodoro · Ends at ${esc(fmtTime(v.endsAt))}` : 'Shared Pomodoro paused'}
-    <button type="button" class="link-btn" data-action="timer-shared-switch">Start a different Pomodoro</button></p>` : ''}`;
+  </div>${running && v.mode === 'focus' ? `<p class="muted small">Ends at ${esc(fmtTime(v.endsAt))}</p>` : ''}`;
 }
 
 /** The "currently focusing on" line under the dial. */

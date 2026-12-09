@@ -256,7 +256,6 @@ export function installGlobalHandlers() {
       if (running && el?.dataset.timerIntent !== 'start') { unlockAudio(); timer.pause(); return; }
       return startTimer();
     },
-    'timer-shared-switch': () => startTimer({ askToSwitch: true }),
     'timer-skip': () => timer.skip(),
     'timer-reset': () => {
       if (!timer.hasProgress()) { timer.reset(); return; }

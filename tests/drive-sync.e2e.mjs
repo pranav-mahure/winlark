@@ -33,8 +33,10 @@ async function google(route) {
     assert.equal(u.pathname, '/gsi/client');
     return route.fulfill({ contentType: 'application/javascript', body: `
       window.google = {accounts:{oauth2:{
-        initTokenClient: config => ({ requestAccessToken() {
+        initTokenClient: config => ({ requestAccessToken({prompt}) {
           if (config.scope !== 'https://www.googleapis.com/auth/drive.appdata') throw Error('scope');
+          (window.authRequests ||= []).push({hint:config.login_hint, prompt});
+          if (window.dismissGoogle) { config.error_callback({type:'popup_closed'}); return; }
           config.callback({access_token:'mock-token',expires_in:3600});
         }}), hasGrantedAllScopes: () => true
       }}};` });
@@ -163,6 +165,8 @@ try {
   await a.reload();
   await btn(a).waitFor();
   wrongAccount = true;
+  await a.locator('#h-data').click();
+  assert.equal(await a.evaluate(() => window.authRequests?.length || 0), 0);
   await btn(a).click();
   await until(async () => (await status(a).textContent()).includes('original account'));
   assert.equal(uploaded('tasks', pending), false);
@@ -178,9 +182,22 @@ try {
   const expiredEdit = await add(a, 'Saved after token expiry');
   await a.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
   await until(async () => (await btn(a).textContent()).includes('Reconnect'));
-  await manual(a);
-  assert.ok(uploaded('tasks', expiredEdit));
-  console.log('PASS expired authorization reconnects and uploads local changes');
+  await a.locator('[data-nav="today"]:visible').first().click();
+  await until(() => uploaded('tasks', expiredEdit));
+  await a.waitForURL('**/#/today');
+  assert.deepEqual(await a.evaluate(() => window.authRequests.at(-1)), {hint:'tester@example.com', prompt:''});
+  await a.reload();
+  await a.waitForFunction(() => window.__pomofocus && window.google?.accounts?.oauth2);
+  assert.equal(await a.evaluate(() => window.authRequests?.length || 0), 0);
+  await a.evaluate(() => { window.dismissGoogle = true; });
+  await a.locator('.page-title').click();
+  await until(async () => await a.evaluate(() => window.authRequests?.length === 1));
+  await a.locator('.page-title').click();
+  assert.equal(await a.evaluate(() => window.authRequests.length), 1);
+  await a.evaluate(() => { window.dismissGoogle = false; });
+  await a.locator('[data-today-sync]').click();
+  await until(async () => (await a.locator('[data-today-sync]').textContent()).includes('Synced'));
+  console.log('PASS ordinary click renews saved account and navigates; dismissed popup waits for explicit reconnect');
 
   const upgrade = await browser.newContext({ serviceWorkers: 'block' });
   const old = await upgrade.newPage();

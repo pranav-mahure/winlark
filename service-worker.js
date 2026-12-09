@@ -18,7 +18,7 @@
  * flag), and cached responses are checked again before answering a navigation.
  */
 // The cache name keeps the original 'pomofocus-' prefix on purpose: older installs' caches are cleaned up by that prefix.
-const CACHE_VERSION = 'pomofocus-v2.1.0-2';
+const CACHE_VERSION = 'pomofocus-v2.1.0-4';
 // Diagnostics: on for localhost/127.0.0.1 only (development), silent in production.
 const DEBUG = ['localhost', '127.0.0.1'].includes(self.location.hostname);
 const log = (...a) => { if (DEBUG) console.info('[Winlark SW]', ...a); };

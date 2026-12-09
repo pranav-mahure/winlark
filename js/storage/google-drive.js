@@ -30,7 +30,7 @@ export function authorize(clientId, hint) {
   return new Promise((resolve, reject) => {
     const client = oauth.initTokenClient({
       client_id: clientId, scope, include_granted_scopes: false,
-      ...(hint ? { hint } : {}),
+      ...(hint ? { login_hint: hint } : {}),
       callback(response) {
         if (!response.access_token || !oauth.hasGrantedAllScopes(response, scope)) {
           reject(new Error('Drive access was not granted. You can reconnect any time.'));

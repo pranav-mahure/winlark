@@ -14,6 +14,7 @@ let dirty = false;
 let timeout;
 let retryDelay = 3000;
 let channel;
+let manualReconnect = false;
 const clientId = () => document.querySelector('meta[name="google-drive-client-id"]')?.content.trim();
 const refresh = () => emit('drive:status');
 const active = () => drive && Date.now() < expires - 5000;
@@ -25,7 +26,7 @@ export function driveStatus() {
     : !state.persistent || !navigator.locks ? 'Sync requires persistent browser storage and a secure connection.' : '';
   const linked = isDriveLinked();
   const label = linked && active() ? 'Sync now' : linked ? 'Reconnect Google Drive' : 'Connect Google Drive';
-  const status = unavailable || message || (linked && !active() ? 'Reconnect to resume automatic sync.' :
+  const status = unavailable || message || (linked && !active() ? (manualReconnect ? 'Select Reconnect Google Drive to resume sync.' : 'Click anywhere to reconnect and sync.') :
     linked ? 'Automatic sync is on.' : 'Sync is off on this device.');
   return { status, label, linked, busy, unavailable, dirty, authorized: !!active(),
     needsAttention: !!message && !busy, email: connection?.email, last: connection?.last };
@@ -44,9 +45,9 @@ function schedule(delay) {
 }
 
 let inFlight;
-function run(interactive) {
+function run(interactive, autoReconnect = false) {
   if (inFlight) return inFlight;
-  inFlight = performSync(interactive).finally(() => { inFlight = null; });
+  inFlight = performSync(interactive, autoReconnect).finally(() => { inFlight = null; });
   return inFlight;
 }
 
@@ -55,7 +56,7 @@ export async function refreshSharedFocus() {
   if (active()) await run(false);
 }
 
-async function performSync(interactive) {
+async function performSync(interactive, autoReconnect) {
   if (busy || driveStatus().unavailable) return;
   clearTimeout(timeout);
   if (!navigator.onLine) { message = 'Offline. Changes are saved here until you reconnect.'; refresh(); return; }
@@ -76,13 +77,17 @@ async function performSync(interactive) {
           return;
         }
       }
-      auth = await authorize(clientId(), connection?.email);
+      // After a dismissed popup, leave the next authorization attempt to the
+      // explicit Reconnect button instead of reopening Google on every click.
+      manualReconnect = true;
+      auth = await authorize(clientId(), connection?.enabled ? connection.email : '');
       candidate = new GoogleDrive(auth.token);
       account = await candidate.account();
     }
     await navigator.locks.request(lock, async () => {
       connection = await state.repo.get('driveSync', 'connection');
       if (account) {
+        if (autoReconnect && !connection?.enabled) { message = ''; return; }
         if (connection && connection.owner !== account.permissionId) {
           drive = null;
           throw new Error('This planner belongs to another Google account. Reconnect with the original account.');
@@ -91,6 +96,7 @@ async function performSync(interactive) {
           owner: account.permissionId, email: account.emailAddress || '', enabled: true });
         drive = candidate;
         expires = auth.expires;
+        manualReconnect = false;
       }
       if (!connection?.enabled || !drive) { drive = null; message = ''; return; }
       const copies = await drive.replicas();
@@ -139,6 +145,14 @@ export async function disconnectDrive() {
 export async function initDriveSync() {
   if (!state.persistent) return;
   connection = await state.repo.get('driveSync', 'connection');
+  // An already-linked planner can prepare the library before the first tap.
+  // Opening Google's popup still happens inside the trusted click handler.
+  if (connection?.enabled && clientId() && navigator.onLine) loadGoogleIdentity().catch(() => {});
+  document.addEventListener('click', event => {
+    if (!event.isTrusted || !connection?.enabled || active() || inFlight || manualReconnect || !navigator.onLine) return;
+    if (event.target.closest?.('[data-action="drive-sync"], [data-action="drive-disconnect"]')) return;
+    void run(true, true);
+  }, true);
   if ('BroadcastChannel' in window) {
     channel = new BroadcastChannel(lock);
     channel.onmessage = async () => {
