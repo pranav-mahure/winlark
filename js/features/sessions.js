@@ -9,8 +9,9 @@ import { state, all, get, commit, memo } from '../core/state.js';
 import { normalizeSession } from '../utils/validation.js';
 import { newId } from '../utils/ids.js';
 import { keyFromTs } from '../utils/dates.js';
+import { sharedFocusStatus } from './shared-focus.js';
 
-export const isCountedFocus = (s) => s.type === 'focus' && s.completed;
+export const isCountedFocus = (s) => s.type === 'focus' && s.completed && !sharedFocusStatus(s);
 
 export const sessionsByTask = memo(() => {
   const m = new Map();
@@ -58,7 +59,7 @@ export function taskActual(taskId) {
 }
 
 /** Persist a session and move its task to in-progress if it was not started. */
-export async function recordSession(fields) {
+export async function recordSession(fields, { focusRun, activeRun } = {}) {
   const now = Date.now();
   const task = fields.taskId ? get('tasks', fields.taskId) : null;
   const rec = normalizeSession({
@@ -66,16 +67,18 @@ export async function recordSession(fields) {
     projectId: task ? task.projectId : null,
     objectiveId: task ? task.objectiveId : null,
     ...fields,
+    ...(focusRun ? { sharedRun: { outcome: focusRun.status, generation: focusRun.generation } } : {}),
     taskId: task ? task.id : null,
     createdAt: now,
     updatedAt: now,
   }, now);
   const put = { sessions: [rec] };
+  if (focusRun) put.focusRuns = [focusRun];
   if (task && rec.type === 'focus' && rec.completed && (task.status === 'inbox' || task.status === 'planned')) {
     put.tasks = [{ ...task, status: 'in-progress', startedAt: task.startedAt ?? rec.startTime ?? now, updatedAt: now }];
   }
-  await commit({ put });
-  return rec;
+  const result = await commit({ put }, { activeRun });
+  return result === null ? null : rec;
 }
 
 export async function logManualSession({ type = 'focus', date, startTime = null, durationMin, taskId = null, notes = '' }) {
@@ -118,6 +121,10 @@ export async function deleteSessions(ids) {
 export function sessionLabel(s) {
   if (s.type === 'shortBreak') return 'Short break';
   if (s.type === 'longBreak') return 'Long break';
+  const shared = sharedFocusStatus(s);
+  if (shared === 'overlap') return 'Focus overlap to review';
+  if (shared === 'discarded') return 'Focus excluded from totals';
+  if (shared === 'stopped') return 'Focus (stopped early)';
   return s.completed ? 'Focus' : 'Focus (stopped early)';
 }
 

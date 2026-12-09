@@ -18,6 +18,10 @@
 import { openDatabase, idbAvailable, requestPromise, txDone } from './db.js';
 import { STORES } from '../core/constants.js';
 
+function matchesRun(current, expected) {
+  return current && ['status', 'generation', 'startedAt', 'endsAt', 'taskId'].every(key => current[key] === expected[key]);
+}
+
 export class IndexedDBRepository {
   constructor(db) { this.db = db; this.kind = 'indexeddb'; }
 
@@ -42,12 +46,16 @@ export class IndexedDBRepository {
   }
 
   /** Writes all puts/deletes across stores in ONE transaction (all or nothing). */
-  async bulkWrite({ put = {}, del = {}, clear = [] }) {
+  async bulkWrite({ put = {}, del = {}, clear = [], activeRun }) {
     const names = [...new Set([...clear, ...Object.keys(put), ...Object.keys(del)])]
       .filter((n) => clear.includes(n) || put[n]?.length || del[n]?.length);
     if (!names.length) return;
     const tx = this.db.transaction(names, 'readwrite');
     const done = txDone(tx);
+    if (activeRun && !matchesRun(await requestPromise(tx.objectStore('focusRuns').get(activeRun.id)), activeRun)) {
+      await done;
+      return false;
+    }
     for (const n of names) {
       const os = tx.objectStore(n);
       if (clear.includes(n)) os.clear();
@@ -76,7 +84,8 @@ export class MemoryRepository {
   async getAll(store) { return [...this.stores[store].values()].map((r) => structuredClone(r)); }
   async get(store, id) { const r = this.stores[store].get(id); return r ? structuredClone(r) : undefined; }
   async count(store) { return this.stores[store].size; }
-  async bulkWrite({ put = {}, del = {}, clear = [] }) {
+  async bulkWrite({ put = {}, del = {}, clear = [], activeRun }) {
+    if (activeRun && !matchesRun(this.stores.focusRuns.get(activeRun.id), activeRun)) return false;
     for (const n of clear) this.stores[n].clear();
     for (const [n, recs] of Object.entries(put)) for (const r of recs || []) this.stores[n].set(r.id, structuredClone(r));
     for (const [n, ids] of Object.entries(del)) for (const id of ids || []) this.stores[n].delete(id);

@@ -1,5 +1,5 @@
 /**
- * Legacy (PomoFocus 1.x) → PomoFocus 2.0 migration.
+ * Legacy (Winlark 1.x) → PomoFocus 2.0 migration.
  *
  * v1 kept history in three overlapping places:
  *   1. tasks[].sessions   — one {date} entry per Pomodoro credited to a task
@@ -409,7 +409,7 @@ export function readLegacyLocalStorage() {
   if (!raw) return { found: false };
   try {
     const parsed = JSON.parse(raw);
-    if (!isLegacyFormat(parsed)) return { found: true, valid: false, raw, error: 'The stored data is not in the PomoFocus 1.x format.' };
+    if (!isLegacyFormat(parsed)) return { found: true, valid: false, raw, error: 'The stored data is not in the Winlark 1.x format.' };
     return { found: true, valid: true, raw, parsed };
   } catch (err) {
     return { found: true, valid: false, raw, error: 'The stored data is not valid JSON.' };

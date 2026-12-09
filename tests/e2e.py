@@ -55,7 +55,7 @@ async def main():
         await page.evaluate('(t) => localStorage.setItem("pomofocus_data", t)', legacy_text)
         await page.reload()
         await wait_app(page)
-        dlg = page.get_by_role('dialog', name='Bring over your PomoFocus 1.x data?')
+        dlg = page.get_by_role('dialog', name='Bring over your Winlark 1.x data?')
         await dlg.wait_for(timeout=5000)
         check(True, 'legacy data detected in localStorage and import offered')
         await dlg.get_by_role('button', name='Review and import').click()
@@ -85,7 +85,7 @@ async def main():
 
         # reload: prompt must not reappear, data persists
         await page.reload(); await wait_app(page); await page.wait_for_timeout(800)
-        check(await page.get_by_role('dialog', name='Bring over your PomoFocus 1.x data?').count() == 0, 'legacy prompt not shown again after reload')
+        check(await page.get_by_role('dialog', name='Bring over your Winlark 1.x data?').count() == 0, 'legacy prompt not shown again after reload')
         st2 = await page.evaluate(STATS_JS)
         check(st2['pomos'] == 546, 'data persisted in IndexedDB across reload')
 

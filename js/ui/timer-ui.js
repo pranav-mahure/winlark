@@ -7,7 +7,7 @@
  */
 import { state, get } from '../core/state.js';
 import { esc, qsa } from '../utils/dom.js';
-import { fmtClock } from '../utils/format.js';
+import { fmtClock, fmtTime } from '../utils/format.js';
 import { todayKey } from '../utils/dates.js';
 import { icon } from './icons.js';
 import { timerView } from '../features/timer.js';
@@ -75,9 +75,10 @@ export function controls(v = timerView(), { big = false } = {}) {
   const label = running ? 'Pause' : v.status === 'paused' ? 'Resume' : 'Start';
   return `<div class="timer-controls${big ? ' timer-controls--big' : ''}">
     <button type="button" class="icon-btn icon-btn--ring" data-action="timer-reset" aria-label="Reset timer" title="Reset (Shift+R)" ${v.status === 'idle' ? 'disabled' : ''}>${icon('reset', { size: 18 })}</button>
-    <button type="button" class="btn btn--primary btn--start" data-action="timer-toggle" data-timer-toggle aria-label="${label} timer (Space)">${icon(running ? 'pause' : 'play', { size: 18 })}<span>${label}</span></button>
+    <button type="button" class="btn btn--primary btn--start" data-action="timer-toggle" data-timer-toggle data-timer-intent="${running ? 'pause' : 'start'}" aria-label="${label} timer (Space)">${icon(running ? 'pause' : 'play', { size: 18 })}<span>${label}</span></button>
     <button type="button" class="icon-btn icon-btn--ring" data-action="timer-skip" aria-label="Skip to next phase" title="Skip (S)">${icon('skip', { size: 18 })}</button>
-  </div>`;
+  </div>${v.runId ? `<p class="shared-timer-note muted small">${running ? `Shared Pomodoro · Ends at ${esc(fmtTime(v.endsAt))}` : 'Shared Pomodoro paused'}
+    <button type="button" class="link-btn" data-action="timer-shared-switch">Start a different Pomodoro</button></p>` : ''}`;
 }
 
 /** The "currently focusing on" line under the dial. */
@@ -101,7 +102,7 @@ export function currentTaskLine(v = timerView()) {
 export function miniTimer(v = timerView()) {
   const task = v.taskId ? get('tasks', v.taskId) : null;
   return `<div class="mini-timer__inner dial--${v.mode} is-${v.status}">
-    <button type="button" class="mini-timer__play" data-action="timer-toggle" aria-label="${v.status === 'running' ? 'Pause' : 'Start'} timer">${icon(v.status === 'running' ? 'pause' : 'play', { size: 16 })}</button>
+    <button type="button" class="mini-timer__play" data-action="timer-toggle" data-timer-intent="${v.status === 'running' ? 'pause' : 'start'}" aria-label="${v.status === 'running' ? 'Pause' : 'Start'} timer">${icon(v.status === 'running' ? 'pause' : 'play', { size: 16 })}</button>
     <a class="mini-timer__text" href="#/today"><span class="mini-timer__time" data-timer-text>${fmtClock(v.remainingMs / 1000)}</span><span class="mini-timer__task">${esc(v.mode === 'focus' ? (task?.title || 'Unassigned focus') : MODE_LABEL[v.mode])}</span></a>
     <button type="button" class="icon-btn" data-action="focus-mode" aria-label="Open focus mode">${icon('expand', { size: 16 })}</button>
     <span class="mini-timer__bar"><span data-timer-bar style="width:${(v.progress * 100).toFixed(1)}%"></span></span>

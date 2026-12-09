@@ -21,6 +21,11 @@ const UPGRADES = {
       for (const idx of spec.indexes) store.createIndex(idx, idx, { unique: false });
     }
   },
+  3(db) {
+    for (const name of ['focusRuns', 'focusChoices']) {
+      if (!db.objectStoreNames.contains(name)) db.createObjectStore(name, { keyPath: 'id' });
+    }
+  },
   2(db) {
     if (!db.objectStoreNames.contains('driveSync')) db.createObjectStore('driveSync', { keyPath: 'id' });
   },

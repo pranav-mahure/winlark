@@ -30,6 +30,7 @@ export function buildExport() {
     settings: state.settings,
   };
   for (const name of DATA_COLLECTIONS) out[name] = all(name);
+  out.focusRuns = out.focusRuns.filter(run => !['paused', 'running'].includes(run.status));
   return out;
 }
 
@@ -82,7 +83,7 @@ export function parseBackupObject(parsed) {
     raw = migrated.dataset;
     report = migrated.report;
   } else {
-    return { ok: false, errors: ['Unrecognised file. Expected a Winlark backup or a PomoFocus 1.x export.'], warnings: [] };
+    return { ok: false, errors: ['Unrecognised file. Expected a Winlark backup or a Winlark 1.x export.'], warnings: [] };
   }
   const { data, warnings, errors } = validateDataset(raw);
   if (errors.length || !data) return { ok: false, format, errors, warnings };

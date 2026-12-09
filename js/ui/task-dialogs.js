@@ -237,7 +237,7 @@ function detailBody(t, tab) {
   for (const mv of t.moveHistory || []) hist.push({ at: mv.at, text: `Moved from ${mv.from ? formatKey(mv.from) : 'Unscheduled'} to ${mv.to ? formatKey(mv.to) : 'Unscheduled'}` });
   for (const p of state.dailyPlans.values()) for (const h of p.dayWinHistory || []) if (h.taskId === t.id) hist.push({ at: h.at, text: `Day Win for ${formatKey(p.date)}: ${h.action}` });
   for (const ev of state.activity.values()) if (ev.taskId === t.id) hist.push({ at: ev.ts, text: ev.note || 'Marked done' });
-  if (t.createdAt) hist.push({ at: t.createdAt, text: t.legacy ? 'Created (imported from PomoFocus 1.x)' : 'Created' });
+  if (t.createdAt) hist.push({ at: t.createdAt, text: t.legacy ? 'Created (imported from Winlark 1.x)' : 'Created' });
   hist.sort((x, y) => (y.at || 0) - (x.at || 0));
   const histList = `<ol class="timeline">${hist.map((h) => `<li><span class="timeline__when">${h.at ? esc(fmtDateTime(h.at)) : 'Unknown time'}</span><span>${esc(h.text)}</span></li>`).join('')}</ol>`;
   const open = isOpen(t);

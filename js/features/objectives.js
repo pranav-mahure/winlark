@@ -6,7 +6,7 @@ import { all, get, commit, memo } from '../core/state.js';
 import { normalizeObjective } from '../utils/validation.js';
 import { newId } from '../utils/ids.js';
 import { todayKey } from '../utils/dates.js';
-import { taskActual } from './sessions.js';
+import { isCountedFocus, taskActual } from './sessions.js';
 import { byOrder } from './tasks.js';
 
 export function listObjectives({ status = null, projectId = null } = {}) {
@@ -32,7 +32,7 @@ export const objectiveProgress = memo((id) => {
   }
   const days = new Set(tasks.map((t) => t.plannedDate).filter(Boolean));
   const activeDays = new Set();
-  for (const t of tasks) for (const s of taskActual(t.id).sessions) if (s.type === 'focus' && s.completed) activeDays.add(s.date);
+  for (const t of tasks) for (const s of taskActual(t.id).sessions) if (isCountedFocus(s)) activeDays.add(s.date);
   return {
     total: tasks.length, done, ratio: tasks.length ? done / tasks.length : 0,
     plannedPomos: planned, actualPomos: actual, focusMin: sec / 60, estimated,

@@ -1,3 +1,4 @@
+import { checkForUpdate } from '../ui/updates.js';
 /** Settings — timer, sound, appearance, goals, data, application, shortcuts. */
 import { state, clearDerivedCaches } from '../core/state.js';
 import { esc, qs, readFileText, downloadFile } from '../utils/dom.js';
@@ -60,8 +61,8 @@ function dataSection() {
       <button type="button" class="btn btn--primary" data-action="backup-export">${icon('download', { size: 15 })}Export backup (JSON)</button>
       <label class="btn btn--secondary file-btn">${icon('upload', { size: 15 })}Import a backup…<input type="file" accept="application/json,.json" data-change="backup-import" class="sr-only"></label>
     </div>
-    <p class="muted small">Import accepts Winlark backups and PomoFocus 1.x exports. You’ll see a preview and choose to merge or replace before anything changes; a safety copy is made first.</p>
-    ${legacy.found ? `<div class="notice notice--legacy">${icon('info', { size: 16 })}<div><strong>Data from PomoFocus 1.x was found in this browser.</strong>
+    <p class="muted small">Import accepts Winlark backups and Winlark 1.x exports. You’ll see a preview and choose to merge or replace before anything changes; a safety copy is made first.</p>
+    ${legacy.found ? `<div class="notice notice--legacy">${icon('info', { size: 16 })}<div><strong>Data from Winlark 1.x was found in this browser.</strong>
       <p>${legacy.valid ? 'You can import it into 2.0. The old copy is left untouched until you remove it.' : esc(legacy.error)}</p>
       <div class="setting-actions">${legacy.valid ? '<button type="button" class="btn btn--small btn--primary" data-action="legacy-import">Review and import</button>' : ''}
         <button type="button" class="btn btn--small btn--ghost" data-action="legacy-download">Download the old data</button>
@@ -178,7 +179,7 @@ export function showImportPreview(parsed, { source = 'file', onDone } = {}) {
   const legacy = parsed.format === 'legacy-v1';
   const defaults = [...state.streaks.values()].filter((x) => x.id.startsWith('k_default') && x.updatedAt === x.createdAt).length;
   const userRecords = pv.localTotal - defaults;
-  const body = `<p>${legacy ? `<strong>PomoFocus 1.x data</strong> — it will be converted to the 2.0 format.` : `<strong>Winlark backup</strong> (format ${esc(parsed.format)})${parsed.exportedAt ? `, exported ${esc(fmtDateTime(Date.parse(parsed.exportedAt)))}` : ''}.`}</p>
+  const body = `<p>${legacy ? `<strong>Winlark 1.x data</strong> — it will be converted to the 2.0 format.` : `<strong>Winlark backup</strong> (format ${esc(parsed.format)})${parsed.exportedAt ? `, exported ${esc(fmtDateTime(Date.parse(parsed.exportedAt)))}` : ''}.`}</p>
     ${rep ? `<div class="migration-report"><h3 class="sub-title">Conversion check</h3><ul class="check-list">${rep.checks.map((c) => `<li class="${c.ok ? 'is-ok' : 'is-bad'}">${icon(c.ok ? 'check' : 'info', { size: 14 })}${esc(c.label)} <span class="muted">${esc(c.detail || '')}</span></li>`).join('')}</ul>
       <p class="muted small">${rep.counts.taskSessions} Pomodoros linked to tasks, ${rep.counts.unassignedSessions} kept as unassigned (v1 counted them without a task). Imported sessions have dates but no times.</p>
       ${rep.notes.length ? `<ul class="plain-list small">${rep.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}</div>` : ''}
@@ -216,7 +217,7 @@ export function showImportPreview(parsed, { source = 'file', onDone } = {}) {
 
 async function legacyImportFlow() {
   const legacy = readLegacyLocalStorage();
-  if (!legacy.found || !legacy.valid) { toast(legacy.error || 'No PomoFocus 1.x data found.', { tone: 'info' }); return; }
+  if (!legacy.found || !legacy.valid) { toast(legacy.error || 'No Winlark 1.x data found.', { tone: 'info' }); return; }
   // keep an untouched copy of the raw 1.x data before anything else
   const snaps = await listSnapshots();
   if (!snaps.some((s) => s.reason === 'Legacy 1.x data (raw copy)')) await createSnapshot('Legacy 1.x data (raw copy)', legacy.raw);
@@ -267,7 +268,7 @@ registerActions({
   'legacy-import': () => legacyImportFlow(),
   'legacy-download': () => { const l = readLegacyLocalStorage(); if (l.raw) downloadFile('pomofocus-1x-data.json', l.raw); },
   'legacy-remove': async () => {
-    if (!await confirmDialog({ title: 'Remove PomoFocus 1.x data?', danger: true, confirmLabel: 'Remove', message: 'This deletes the old app’s data from this browser. Only do this after checking your data in 2.0. A raw copy stays in Safety copies until you delete it.' })) return;
+    if (!await confirmDialog({ title: 'Remove Winlark 1.x data?', danger: true, confirmLabel: 'Remove', message: 'This deletes the old app’s data from this browser. Only do this after checking your data in 2.0. A raw copy stays in Safety copies until you delete it.' })) return;
     const l = readLegacyLocalStorage();
     if (l.raw) {
       const snaps = await listSnapshots();
@@ -302,12 +303,7 @@ registerActions({
     toast(ok ? 'The browser will keep Winlark data unless you delete it.' : 'The browser declined. Installing the app or using it more often can help — and keep exporting backups.', { tone: ok ? 'success' : 'info' });
     if (ok) { el.disabled = true; el.textContent = 'Data is kept permanently'; }
   },
-  'app-update-check': async () => {
-    const reg = await navigator.serviceWorker?.getRegistration();
-    if (!reg) { toast('Offline support is not active.', { tone: 'info' }); return; }
-    await reg.update();
-    toast(reg.waiting || reg.installing ? 'An update is downloading.' : 'You have the latest version.', { tone: 'info' });
-  },
+  'app-update-check': () => checkForUpdate({ manual: true }),
 });
 
 export { legacyImportFlow };

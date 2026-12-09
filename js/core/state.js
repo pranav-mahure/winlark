@@ -69,7 +69,7 @@ export function mergeSettings(stored) {
  *   changes = { put: { tasks: [rec, ...] }, del: { sessions: [id, ...] } }
  * Returns the inverse change set (for Undo).
  */
-export async function commit(changes, { silent = false } = {}) {
+export async function commit(changes, { silent = false, activeRun } = {}) {
   const put = changes.put || {};
   const del = changes.del || {};
   const inverse = { put: {}, del: {} };
@@ -95,7 +95,10 @@ export async function commit(changes, { silent = false } = {}) {
   }
   if (!touched.size) return inverse;
 
-  await state.repo.bulkWrite({ put, del });
+  if (await state.repo.bulkWrite({ put, del, activeRun }) === false) {
+    await loadAll(state.repo);
+    return null;
+  }
 
   for (const [store, records] of Object.entries(put)) {
     for (const rec of records || []) {

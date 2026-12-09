@@ -204,7 +204,7 @@ try {
   await old.goto(url);
   await old.waitForFunction(() => window.__pomofocus?.state.ready);
   assert.equal(await old.evaluate(() => window.__pomofocus.state.tasks.get('old-task').title), 'Before sync');
-  assert.equal(await old.evaluate(() => window.__pomofocus.state.repo.db.version), 2);
+  assert.equal(await old.evaluate(() => window.__pomofocus.state.repo.db.version), 3);
   await upgrade.close();
   console.log('PASS existing IndexedDB v1 task survives the sync upgrade');
 

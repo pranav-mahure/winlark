@@ -33,6 +33,7 @@ export const dayIndex = memo(() => {
     if (!d) { d = { pomos: 0, sec: 0, breaks: 0, breakSec: 0, stopped: 0, proj: {} }; m.set(s.date, d); }
     if (s.type === 'focus') {
       if (!s.completed) { d.stopped++; continue; }
+      if (!isCountedFocus(s)) continue;
       d.pomos++; d.sec += s.actualDuration || 0;
       const k = s.projectId || NONE;
       const p = d.proj[k] || (d.proj[k] = { pomos: 0, sec: 0 });

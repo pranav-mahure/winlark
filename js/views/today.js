@@ -12,13 +12,14 @@ import { getPlan, dayWinStatus, workload, planObjectiveIds } from '../features/d
 import { focusOn, habitsOn, dayTasks } from '../features/analytics.js';
 import { focusTargetMinutes } from '../features/settings.js';
 import { timerView } from '../features/timer.js';
-import { driveStatus } from '../features/drive-sync.js';
 import { on } from '../core/events.js';
 import { activeObjectives, objectiveProgress, objectiveDayResult } from '../features/objectives.js';
 import { habitStreak, isDone } from '../features/habits.js';
 import { habitIdsFor } from '../features/daily-plan.js';
 import { planInsights } from '../features/insights.js';
 import { evaluateStreak, listStreaks } from '../features/streaks.js';
+import { focusOverlaps } from '../features/shared-focus.js';
+import { driveStatus } from '../features/drive-sync.js';
 
 export const title = 'Today';
 
@@ -167,12 +168,15 @@ export function render() {
   const insights = planInsights(today).filter((i) => i.tone === 'attention' || i.id === 'no-daywin').slice(0, 2);
   const listKey = registerList('today', open.map((t) => t.id));
   const hour = new Date().getHours();
+  const drive = driveStatus();
   const reviewNudge = hour >= 18 ? `<a class="btn btn--ghost" href="#/review/${today}">${icon('review', { size: 15 })}Review today</a>` : `<a class="btn btn--ghost" href="#/review/${addDays(today, -1)}">${icon('review', { size: 15 })}Yesterday’s review</a>`;
   return `<div class="page page--today">
     <header class="page-head">
       <div><p class="page-head__kicker">${esc(greeting())}</p><h1 class="page-title">${esc(formatLong(today))}</h1></div>
       <div class="page-head__actions"><button type="button" class="btn btn--secondary" data-today-sync data-action="drive-sync" title="${esc(sync.hint)}" aria-label="${esc(sync.hint)}" aria-busy="${sync.busy}" ${sync.disabled ? 'disabled' : ''}>${sync.content}</button>${streakBadges()}${reviewNudge}<a class="btn btn--secondary" href="#/plan/${addDays(today, 1)}">${icon('plan', { size: 15 })}Plan tomorrow</a></div>
     </header>
+    ${drive.linked && !drive.authorized ? '<div class="notice"><p>Drive sync is paused. <a class="link-btn" href="#/settings">Reconnect in Settings</a> to check for a Pomodoro running on another device.</p></div>' : ''}
+    ${focusOverlaps().size ? '<div class="notice"><div><strong>Pomodoros overlapped</strong><p>Choose which run to count. <a class="link-btn" href="#/history">Review in History</a></p></div></div>' : ''}
     <div class="today-grid">
       <div class="today-win">${dayWinCard(today, tasks)}</div>
       <div class="today-timer">${timerCard(today, tasks)}</div>

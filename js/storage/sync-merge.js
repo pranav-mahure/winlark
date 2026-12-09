@@ -38,6 +38,21 @@ export function readReplica(file) {
 
 // Compare local records with the previously applied baseline to also detect
 // offline deletes, undo, resets and imports. null is a durable deletion marker.
+function wins(entry, prev) {
+  if (!prev) return true;
+  if (entry.store === 'focusRuns' && entry.value && prev.value) {
+    const rank = { running: 0, paused: 0, finished: 1, stopped: 2, discarded: 3 };
+    const difference = entry.value.generation - prev.value.generation || rank[entry.value.status] - rank[prev.value.status];
+    if (difference) return difference > 0;
+  }
+  if (entry.store === 'sessions' && entry.value?.sharedRun && prev.value?.sharedRun) {
+    const a = entry.value.sharedRun, b = prev.value.sharedRun;
+    if (a.generation !== b.generation) return a.generation > b.generation;
+    if (a.outcome !== b.outcome) return a.outcome === 'stopped';
+  }
+  return entry.at > prev.at || (entry.at === prev.at && entry.writer > prev.writer);
+}
+
 export function mergeReplicas(device, baseline, local, replicas, now = Date.now()) {
   const winners = new Map(baseline.map(e => [keyOf(e.store, e.id), e]));
   const rows = new Map();
@@ -67,7 +82,18 @@ export function mergeReplicas(device, baseline, local, replicas, now = Date.now(
     for (const e of replica.entries) {
       const key = keyOf(e.store, e.id);
       const prev = winners.get(key);
-      if (!prev || e.at > prev.at || (e.at === prev.at && e.writer > prev.writer)) winners.set(key, e);
+      if (wins(e, prev)) winners.set(key, e);
+    }
+  }
+  // A disconnected follower may finish after the owner discarded or briefly ran the timer.
+  for (const run of winners.values()) {
+    if (run.store !== 'focusRuns' || !run.value) continue;
+    const { status, elapsedMs, generation } = run.value;
+    if (status !== 'discarded' && !(status === 'stopped' && elapsedMs < 60000)) continue;
+    const key = keyOf('sessions', 's_' + run.id);
+    const entry = winners.get(key);
+    if (entry?.value?.sharedRun && entry.value.sharedRun.generation <= generation) {
+      winners.set(key, { ...entry, value: null, writer: device, at: Math.max(run.at, entry.at) + 1 });
     }
   }
   const changes = [];

@@ -259,9 +259,48 @@ export function normalizeSession(r, now = Date.now()) {
     source,
     durationSource: text(r.durationSource, { max: 40 }) || (source === 'legacy' ? 'legacy' : 'measured'),
     notes: text(r.notes, { max: 2000, trim: false }),
+    ...(['finished', 'stopped'].includes(r.sharedRun?.outcome) ? { sharedRun: {
+      outcome: r.sharedRun.outcome, generation: int(r.sharedRun.generation, { fallback: 0 }),
+    } } : {}),
     ...(r.legacyRef ? { legacyRef: sanitizePlain(r.legacyRef) } : {}),
     ...stamps(r, now),
   };
+}
+
+export function normalizeFocusRun(r, now = Date.now()) {
+  const status = oneOf(r.status, ['running', 'paused', 'finished', 'stopped', 'discarded'], null);
+  const sessionStart = ts(r.sessionStart, { required: true });
+  const startedAt = ts(r.startedAt);
+  const endsAt = ts(r.endsAt);
+  if (!status || (status === 'running' && (!startedAt || !endsAt || endsAt <= startedAt))) {
+    throw new ValidationError('Invalid shared timer state', 'status');
+  }
+  const segments = (Array.isArray(r.segments) ? r.segments : []).map(([start, end]) => {
+    const from = ts(start, { required: true });
+    const to = ts(end, { required: true });
+    if (to < from) throw new ValidationError('Invalid shared timer segment', 'segments');
+    return [from, to];
+  });
+  return {
+    id: id(r.id), status, sessionStart, startedAt, endsAt, segments,
+    generation: int(r.generation, { fallback: 0 }),
+    device: text(r.device, { max: 40 }),
+    taskId: r.taskId ? String(r.taskId) : null,
+    durationMs: int(r.durationMs, { min: 1, max: 86400000, required: true }),
+    elapsedMs: int(r.elapsedMs, { max: 86400000, fallback: 0 }),
+    ...stamps(r, now),
+  };
+}
+
+export function normalizeFocusChoice(r, now = Date.now()) {
+  const earlierId = id(r.earlierId);
+  const laterId = id(r.laterId);
+  const keepId = id(r.keepId);
+  const key = id(r.id);
+  if (earlierId === laterId || ![earlierId, laterId].includes(keepId) || key !== `${earlierId}:${laterId}`) {
+    throw new ValidationError('Invalid Pomodoro overlap choice', 'keepId');
+  }
+  return { id: key, earlierId, laterId, keepId, ...stamps(r, now) };
 }
 
 export function normalizeStreak(r, now = Date.now()) {
@@ -326,6 +365,8 @@ export const NORMALIZERS = {
   streaks: normalizeStreak,
   reviews: normalizeReview,
   activity: normalizeActivity,
+  focusRuns: normalizeFocusRun,
+  focusChoices: normalizeFocusChoice,
 };
 
 /** Strip functions / prototypes / cycles from free-form legacy blobs. */

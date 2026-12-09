@@ -3,14 +3,14 @@
 export const APP_NAME = 'Winlark';
 // Backups written before the rename say "PomoFocus"; they must keep importing.
 export const LEGACY_APP_NAMES = ['PomoFocus'];
-export const APP_VERSION = '2.0.0';
+export const APP_VERSION = '2.1.0';
 
 /** Version of the exported JSON format. v1 = the legacy single-file app. */
 export const DATA_SCHEMA_VERSION = 2;
 
 /** IndexedDB database version. Bump and add a step in db.js UPGRADES to evolve. */
 export const DB_NAME = 'pomofocus';
-export const DB_VERSION = 2;
+export const DB_VERSION = 3;
 
 export const LEGACY_STORAGE_KEY = 'pomofocus_data';
 
@@ -20,6 +20,8 @@ export const LEGACY_STORAGE_KEY = 'pomofocus_data';
  * can query by these fields without a full scan.
  */
 export const STORES = {
+  focusRuns: { indexes: [] },
+  focusChoices: { indexes: [] },
   driveSync: { indexes: [] },
   settings: { indexes: [] },
   meta: { indexes: [] },
@@ -39,7 +41,7 @@ export const STORES = {
 /** Collections that make up a backup (snapshots and meta are excluded). */
 export const DATA_COLLECTIONS = [
   'projects', 'objectives', 'tasks', 'dailyPlans', 'habits', 'habitCompletions',
-  'sessions', 'streaks', 'reviews', 'activity',
+  'sessions', 'streaks', 'reviews', 'activity', 'focusRuns', 'focusChoices',
 ];
 
 export const TASK_KIND = { SINGLE: 'single', SERIES: 'series', OCCURRENCE: 'occurrence' };

@@ -6,12 +6,12 @@
  *   2. load every collection into memory (core/state.js)
  *   3. first-run defaults, today's repeating tasks, timer restore
  *   4. render the shell and the current route
- *   5. offer to import PomoFocus 1.x data if it is still in localStorage
+ *   5. offer to import Winlark 1.x data if it is still in localStorage
  *   6. register the service worker (offline + update prompt)
  */
 import { state, loadAll, getMeta, setMeta, all } from './core/state.js';
 import { on, emit } from './core/events.js';
-import { ROUTES, APP_NAME, DATA_COLLECTIONS } from './core/constants.js';
+import { ROUTES, APP_NAME, DATA_COLLECTIONS, APP_VERSION } from './core/constants.js';
 import { createRepository } from './storage/repository.js';
 import { initDriveSync } from './features/drive-sync.js';
 import { readLegacyLocalStorage } from './storage/migration.js';
@@ -24,6 +24,7 @@ import { installShortcuts, openPalette, openShortcutHelp } from './ui/command.js
 import { installSortable } from './ui/dnd.js';
 import { installTooltips } from './ui/charts.js';
 import { installGlobalHandlers } from './ui/handlers.js';
+import { registerServiceWorker } from './ui/updates.js';
 import { initRouter, navigate } from './ui/router.js';
 import { registerView, scheduleRender, renderNow, renderMiniTimer } from './ui/render.js';
 import { updateTimerDom } from './ui/timer-ui.js';
@@ -157,36 +158,18 @@ async function offerLegacyImport() {
   if (!legacy.found || getMeta('legacyPrompted')) return;
   const hasData = DATA_COLLECTIONS.some((c) => state[c].size > (c === 'streaks' ? 2 : 0));
   const m = openModal({
-    title: 'Bring over your PomoFocus 1.x data?', size: 'md',
+    title: 'Bring over your Winlark 1.x data?', size: 'md',
     body: legacy.valid
-      ? `<p>This browser still has data from the previous version of PomoFocus. It can be converted to 2.0 — your tasks, projects, Pomodoro history and settings.</p>
+      ? `<p>This browser still has data from the previous version of Winlark. It can be converted to 2.0 — your tasks, projects, Pomodoro history and settings.</p>
         <ul class="plain-list"><li>${icon('shield', { size: 14 })} A raw copy of the old data is saved first.</li><li>${icon('check', { size: 14 })} You’ll see a preview before anything is imported.</li><li>${icon('info', { size: 14 })} The old data is not deleted. You can remove it later in Settings → Data.</li></ul>
         ${hasData ? '<p class="muted small">You already have data in 2.0; choose Merge in the preview to keep it.</p>' : ''}`
-      : `<p>Old PomoFocus data was found but could not be read: ${esc(legacy.error)}</p><p>You can download it from Settings → Data to keep a copy.</p>`,
+      : `<p>Old Winlark data was found but could not be read: ${esc(legacy.error)}</p><p>You can download it from Settings → Data to keep a copy.</p>`,
     footer: `<button type="button" class="btn btn--ghost" data-modal-value="later">Not now</button>${legacy.valid ? '<button type="button" class="btn btn--primary" data-modal-value="import" autofocus>Review and import</button>' : '<button type="button" class="btn btn--primary" data-modal-value="later">OK</button>'}`,
   });
   const choice = await m.result;
   await setMeta('legacyPrompted', Date.now(), { silent: true });
   if (choice === 'import') await legacyImportFlow();
   else if (legacy.valid) toast('You can import the old data any time from Settings → Data.', { tone: 'info' });
-}
-
-// ---------- service worker ----------
-function registerServiceWorker() {
-  if (!('serviceWorker' in navigator) || !/^https?:$/.test(location.protocol)) return;
-  let reloading = false;
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (reloading) location.reload(); });
-  navigator.serviceWorker.register('./service-worker.js').then((reg) => {
-    const prompt = (worker) => toast('A new version of Winlark is ready.', {
-      tone: 'info', duration: 30000,
-      action: { label: 'Update now', run: () => { reloading = true; worker.postMessage({ type: 'SKIP_WAITING' }); } },
-    });
-    if (reg.waiting && navigator.serviceWorker.controller) prompt(reg.waiting);
-    reg.addEventListener('updatefound', () => {
-      const w = reg.installing;
-      w?.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) prompt(w); });
-    });
-  }).catch((err) => console.warn('[sw] registration failed', err));
 }
 
 // ---------- cross-tab sync ----------
@@ -251,7 +234,8 @@ async function boot() {
   await ensureOccurrences(todayKey());
   await timer.initTimer();
 
-  on('data:changed', ({ stores }) => {
+  on('data:changed', ({ stores, fromDrive }) => {
+    if (fromDrive && stores.includes('focusRuns')) timer.reconcileSharedFocus();
     if (stores.includes('settings')) { applyAppearance(); timer.settingsChanged(); syncAmbient(); }
     if (stores.includes('tasks')) timer.dataChanged();
     scheduleRender();
@@ -285,7 +269,7 @@ async function boot() {
   setupTabSync();
   registerServiceWorker();
   setTimeout(offerLegacyImport, 300);
-  window.__pomofocus = { state, timer, navigate, version: '2.0.0' }; // handy for debugging in DevTools
+  window.__pomofocus = { state, timer, navigate, version: APP_VERSION }; // handy for debugging in DevTools
 }
 
 boot().catch(fatal);

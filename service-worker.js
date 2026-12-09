@@ -18,7 +18,7 @@
  * flag), and cached responses are checked again before answering a navigation.
  */
 // The cache name keeps the original 'pomofocus-' prefix on purpose: older installs' caches are cleaned up by that prefix.
-const CACHE_VERSION = 'pomofocus-v2.0.0-7';
+const CACHE_VERSION = 'pomofocus-v2.1.0-2';
 // Diagnostics: on for localhost/127.0.0.1 only (development), silent in production.
 const DEBUG = ['localhost', '127.0.0.1'].includes(self.location.hostname);
 const log = (...a) => { if (DEBUG) console.info('[Winlark SW]', ...a); };
@@ -57,6 +57,7 @@ const SHELL = [
     './js/features/review.js',
     './js/features/sessions.js',
     './js/features/settings.js',
+    './js/features/shared-focus.js',
     './js/features/streaks.js',
     './js/features/tasks.js',
     './js/features/timer.js',
@@ -81,6 +82,7 @@ const SHELL = [
     './js/ui/task-dialogs.js',
     './js/ui/timer-ui.js',
     './js/ui/toast.js',
+    './js/ui/updates.js',
     './js/utils/dates.js',
     './js/utils/dom.js',
     './js/utils/format.js',

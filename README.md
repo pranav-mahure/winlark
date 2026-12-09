@@ -1,4 +1,4 @@
-# Winlark
+# Winlark 2.1.0
 
 **Plan your day, protect your focus, review what happened.**
 An offline-first Pomodoro planner that runs in your browser, with optional Google Drive sync.
@@ -83,8 +83,7 @@ or other open planner view checks Drive every minute. Pending edits survive clos
 
 ### Storage and backups
 
-- Planner records and settings sync. Running timers, safety copies and browser permissions stay
-  local. Deletes, including a planner reset, propagate. Concurrent changes to different records
+- Planner records, settings and active Pomodoros sync. A second device can continue the same countdown or confirm a replacement. History lets you choose which overlapping offline run counts. Safety copies and browser permissions stay local. Deletes, including a planner reset, propagate. Concurrent changes to different records
   merge. For competing edits to one record, the newer revision wins, with a stable device
   tie-breaker. **Disconnect this device** stops transfers and keeps both copies. Reconnecting this
   browser requires the original account.
@@ -111,9 +110,9 @@ or other open planner view checks Drive every minute. Pending edits survive clos
    the Today sync button and check **Tasks** for the same task. Complete a focus session on
    either device and check **History** on the other after its next sync.
 
-## Coming from PomoFocus 1.x
+## Coming from Winlark 1.x
 
-Winlark was built as the successor to a single-file Pomodoro app called PomoFocus 1.x and can bring
+Winlark can import data from its original single-file release and bring
 its data across.
 
 - **Same browser:** if the old app's data (localStorage key `pomofocus_data`) is found, Winlark offers
@@ -282,14 +281,14 @@ python3 tests/e2e_flows.py
 python3 tests/sw_redirect_test.py .
 ```
 
-The migration tests need a PomoFocus 1.x export file, which is personal data and is not included in
+The migration tests need a Winlark 1.x export file, which is personal data and is not included in
 this repository. You can also set its path once with `POMO_LEGACY=path/to/file.json`. Date-dependent
 tests expect your local time zone; they were developed with `TZ=Asia/Kolkata`.
 
 ## Deploying
 
 It is a static site, so any static host works. Netlify and Cloudflare Pages / Workers both have free
-tiers. The `_headers` file is read by both. Use HTTPS, which the service worker and installation need.
+tiers. Winlark checks for releases on launch, reconnect, and return to the app. Choose **Update now** to reload this window or **Later** to defer. Settings can reopen the update prompt. The `_headers` file is read by both. Use HTTPS, which the service worker and installation need.
 The app uses relative paths, so it can also live under a sub-path.
 
 ## Browser support and known limitations
@@ -302,7 +301,7 @@ The app uses relative paths, so it can also live under a sub-path.
 - Notifications are local only, with no push, and need the browser to be running.
 - Audio needs one click or key press first (a browser rule). Ambient sounds are synthesized, not
   recordings.
-- Sessions imported from PomoFocus 1.x have dates but no time of day, because the old app never
+- Sessions imported from Winlark 1.x have dates but no time of day, because the old app never
   recorded one.
 
 ## Contributing

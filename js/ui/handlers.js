@@ -8,6 +8,8 @@ import { confirmDialog, choiceDialog } from './modals.js';
 import { openMenu } from './components.js';
 import { openTaskForm, openTaskDetail, openMoveDialog, pickTask } from './task-dialogs.js';
 import { todayKey, addDays, relativeLabel, formatKey } from '../utils/dates.js';
+import { fmtTime } from '../utils/format.js';
+import { esc } from '../utils/dom.js';
 import { ValidationError } from '../utils/validation.js';
 import {
   completeTask, reopenTask, deleteTask, duplicateTask, archiveTask, unarchiveTask, moveTask, setOrder, nudgeTask,
@@ -15,6 +17,8 @@ import {
 } from '../features/tasks.js';
 import { setDayWin, clearDayWin, getPlan } from '../features/daily-plan.js';
 import * as timer from '../features/timer.js';
+import { driveStatus, refreshSharedFocus } from '../features/drive-sync.js';
+import { activeSharedFocus, isLiveFocus } from '../features/shared-focus.js';
 import { unlockAudio } from '../features/audio.js';
 import { listProjects } from '../features/projects.js';
 
@@ -22,6 +26,61 @@ import { listProjects } from '../features/projects.js';
 export const lists = new Map();
 
 export function registerList(key, ids) { lists.set(key, ids); return key; }
+
+let startingTimer = false;
+
+async function promptSharedFocus(run, taskId) {
+  const task = get('tasks', run.taskId);
+  const description = run.status === 'running'
+    ? `A Pomodoro started on ${run.device || 'another device'} and ends at ${fmtTime(run.endsAt)}.`
+    : `A Pomodoro started on ${run.device || 'another device'} is paused.`;
+  const answer = await choiceDialog({
+    title: run.status === 'running' ? 'A Pomodoro is already running' : 'A Pomodoro is paused',
+    message: esc(`${description}${task ? ` The active task is “${task.title}”.` : ''}`),
+    choices: [
+      { id: 'replace', label: 'Stop and start a new one' },
+      { id: 'continue', label: 'Continue this Pomodoro', primary: true },
+    ],
+  });
+  if (!answer) return;
+  const latest = get('focusRuns', run.id);
+  if (!isLiveFocus(latest)) { toast('That Pomodoro has already ended.', { tone: 'info' }); return; }
+  if (answer === 'continue') { timer.followSharedFocus(latest); navigate('#/today'); return; }
+  if (!await confirmDialog({ title: 'Stop this Pomodoro and start a new one?',
+    message: 'Winlark will stop the shared countdown on connected devices. A run of at least one minute is saved as stopped early.',
+    confirmLabel: 'Stop and start', danger: true })) return;
+  const current = get('focusRuns', run.id);
+  if (!isLiveFocus(current)) { toast('That Pomodoro has already ended.', { tone: 'info' }); return; }
+  timer.followSharedFocus(current);
+  if (await timer.startAfterSharedStop(current.id, taskId ?? current.taskId)) navigate('#/today');
+}
+
+async function startTimer({ taskId, askToSwitch = false } = {}) {
+  if (startingTimer) return;
+  startingTimer = true;
+  unlockAudio();
+  try {
+    const before = timer.timerView();
+    const focus = taskId !== undefined || before.mode === 'focus';
+    const continuing = before.runId && before.status === 'paused' && !askToSwitch;
+    if (focus && driveStatus().linked && !continuing) {
+      let lookupTimeout;
+      try {
+        await Promise.race([refreshSharedFocus(), new Promise((resolve) => { lookupTimeout = setTimeout(resolve, 4000); })]);
+      } finally { clearTimeout(lookupTimeout); }
+      const current = activeSharedFocus();
+      if (current && (current.status === 'paused' || current.endsAt > Date.now())) {
+        await promptSharedFocus(current, taskId);
+        return;
+      }
+    }
+    if (taskId !== undefined) {
+      if (timer.timerView().mode !== 'focus' && timer.timerView().status === 'idle') timer.setMode('focus');
+      timer.setTask(taskId);
+    }
+    timer.start();
+  } finally { startingTimer = false; }
+}
 
 async function toggleWin(id, date) {
   if (getPlan(date).dayWinTaskId === id) {
@@ -191,11 +250,18 @@ export function installGlobalHandlers() {
     },
 
     // ----- timer -----
-    'timer-toggle': () => { unlockAudio(); timer.toggle(); },
+    'timer-toggle': (el) => {
+      if (startingTimer) return;
+      const running = timer.timerView().status === 'running';
+      if (running && el?.dataset.timerIntent !== 'start') { unlockAudio(); timer.pause(); return; }
+      return startTimer();
+    },
+    'timer-shared-switch': () => startTimer({ askToSwitch: true }),
     'timer-skip': () => timer.skip(),
     'timer-reset': () => {
       if (!timer.hasProgress()) { timer.reset(); return; }
       const before = timer.reset();
+      if (!before) return;
       toast('Timer reset. The partial session was not saved.', { tone: 'info', action: { label: 'Undo', run: () => timer.undoReset(before) } });
     },
     'timer-mode': async (el) => {
@@ -205,6 +271,9 @@ export function installGlobalHandlers() {
     'task-focus': (el) => {
       const t = get('tasks', el.dataset.id);
       if (!t) return;
+      if (el.dataset.start !== undefined && driveStatus().linked) {
+        return startTimer({ taskId: t.id, askToSwitch: true });
+      }
       timer.setTask(t.id);
       if (timer.timerView().mode !== 'focus' && timer.timerView().status === 'idle') timer.setMode('focus');
       if (el.dataset.start !== undefined && timer.timerView().status !== 'running') { unlockAudio(); timer.start(); }

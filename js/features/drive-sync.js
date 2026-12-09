@@ -18,10 +18,12 @@ const clientId = () => document.querySelector('meta[name="google-drive-client-id
 const refresh = () => emit('drive:status');
 const active = () => drive && Date.now() < expires - 5000;
 
+export const isDriveLinked = () => !!connection?.enabled;
+
 export function driveStatus() {
   const unavailable = !clientId() ? 'Google Drive sync has not been configured for this deployment.'
     : !state.persistent || !navigator.locks ? 'Sync requires persistent browser storage and a secure connection.' : '';
-  const linked = !!connection?.enabled;
+  const linked = isDriveLinked();
   const label = linked && active() ? 'Sync now' : linked ? 'Reconnect Google Drive' : 'Connect Google Drive';
   const status = unavailable || message || (linked && !active() ? 'Reconnect to resume automatic sync.' :
     linked ? 'Automatic sync is on.' : 'Sync is off on this device.');
@@ -41,7 +43,19 @@ function schedule(delay) {
   timeout = setTimeout(() => run(false), delay);
 }
 
-async function run(interactive) {
+let inFlight;
+function run(interactive) {
+  if (inFlight) return inFlight;
+  inFlight = performSync(interactive).finally(() => { inFlight = null; });
+  return inFlight;
+}
+
+export async function refreshSharedFocus() {
+  if (inFlight) await inFlight;
+  if (active()) await run(false);
+}
+
+async function performSync(interactive) {
   if (busy || driveStatus().unavailable) return;
   clearTimeout(timeout);
   if (!navigator.onLine) { message = 'Offline. Changes are saved here until you reconnect.'; refresh(); return; }
@@ -137,7 +151,7 @@ export async function initDriveSync() {
     if (!fromDrive && stores.some(s => s !== 'meta') && active()) {
       dirty = true;
       refresh();
-      schedule(3000);
+      schedule(stores.includes('focusRuns') ? 100 : 3000);
     }
   });
   on('session:completed', ({ mode, session }) => { if (mode === 'focus' && session && active()) schedule(0); });

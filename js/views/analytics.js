@@ -99,7 +99,7 @@ function focusTab(p, projectId) {
     <div class="two-col">
       <section class="card">${sectionHead('Time of day', { level: 2 })}
         ${hasTimed ? chart({ type: 'bar', height: 190, label: 'Focus minutes by hour of day', labels: hours.hours.map((h) => `${String(h.hour).padStart(2, '0')}`), series: [{ name: 'Focus', values: hours.hours.map((h) => h.min), color: 'var(--chart-3)' }], yFormat: minFmt, yUnit: 'minutes', tip: (i) => `${String(i).padStart(2, '0')}:00–${String(i + 1).padStart(2, '0')}:00\n${fmtDuration(hours.hours[i].min)} focus`, table: { head: ['Hour', 'Focus'], rows: hours.hours.map((h) => [`${h.hour}:00`, fmtDuration(h.min)]) } }) : '<p class="muted">No timed sessions in this period.</p>'}
-        ${hours.untimed ? `<p class="muted small">${plural(hours.untimed, 'imported session')} from PomoFocus 1.x ${hours.untimed === 1 ? 'has' : 'have'} no start time and ${hours.untimed === 1 ? 'is' : 'are'} not shown here.</p>` : ''}
+        ${hours.untimed ? `<p class="muted small">${plural(hours.untimed, 'imported session')} from Winlark 1.x ${hours.untimed === 1 ? 'has' : 'have'} no start time and ${hours.untimed === 1 ? 'is' : 'are'} not shown here.</p>` : ''}
       </section>
       <section class="card">${sectionHead('Day of week (average)', { level: 2 })}
         ${chart({ type: 'bar', height: 190, label: 'Average focus per weekday', labels: wdNames, series: [{ name: 'Average focus', values: wdOrder.map((d) => d.avgMin), color: 'var(--chart-2)' }], yFormat: minFmt, yUnit: 'minutes', tip: (i) => `${wdNames[i]}\n${fmtDuration(wdOrder[i].avgMin)} on average over ${wdOrder[i].count} days`, table: { head: ['Weekday', 'Average focus', 'Total'], rows: wdOrder.map((d, i) => [wdNames[i], fmtDuration(d.avgMin), fmtDuration(d.min)]) } })}
@@ -180,7 +180,7 @@ function planningTab(p, q, projectId) {
       <label>Tasks ${segmented([{ value: 'completed', label: 'Completed' }, { value: 'all', label: 'Completed + started' }], scope, { action: 'an-query', name: 'scope', label: 'Which tasks' })}</label>
       <label class="check-row check-row--inline"><input type="checkbox" data-change="an-legacy" ${includeUnreliable ? 'checked' : ''}> Include unreliable imported estimates</label>
     </div>
-    ${r.excludedUnreliable && !includeUnreliable ? `<p class="notice">${icon('info', { size: 14 })} ${plural(r.excludedUnreliable, 'task')} from PomoFocus 1.x ${r.excludedUnreliable === 1 ? 'is' : 'are'} left out: version 1 raised estimates automatically when work ran over, so their original plan is unknown.</p>` : ''}
+    ${r.excludedUnreliable && !includeUnreliable ? `<p class="notice">${icon('info', { size: 14 })} ${plural(r.excludedUnreliable, 'task')} from Winlark 1.x ${r.excludedUnreliable === 1 ? 'is' : 'are'} left out: version 1 raised estimates automatically when work ran over, so their original plan is unknown.</p>` : ''}
     ${r.count ? `<div class="stat-row">
       ${stat({ label: 'Tasks compared', value: String(r.count) })}
       ${stat({ label: 'Planned', value: `${r.planned}`, sub: `Pomodoros (${fmtDuration(r.plannedMin)})` })}
@@ -271,7 +271,7 @@ export function render(route) {
         <div><dt>Actual</dt><dd>Completed focus sessions linked to the task. Variance = actual − planned.</dd></div>
         <div><dt>Active day</dt><dd>A day with at least one Pomodoro.</dd></div>
         <div><dt>Day Win completed</dt><dd>The Day Win task was completed on or before its day.</dd></div>
-        <div><dt>Imported data</dt><dd>Sessions from PomoFocus 1.x have dates but no times; their durations come from v1’s daily totals.</dd></div>
+        <div><dt>Imported data</dt><dd>Sessions from Winlark 1.x have dates but no times; their durations come from v1’s daily totals.</dd></div>
       </dl>
       <button type="button" class="btn btn--small btn--ghost" data-action="an-recalc">${icon('reset', { size: 14 })}Recalculate analytics</button>
     </details>
